@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus & Pomodoro Time Block Calculator</title>
+  <style>
+    :root {
+      --bg: #141208;
+      --card: #1e1a0b;
+      --card-2: #28220e;
+      --yellow: #facc15;
+      --yellow-bright: #fde047;
+      --yellow-dark: #ca8a04;
+      --text: #fefce8;
+      --muted: #d6cfa4;
+      --border: rgba(250, 204, 21, 0.24);
+      --ok: #22c55e;
+      --break: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #2a2208 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 14px 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--yellow-bright);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 25px;
+      line-height: 1.2;
+      color: var(--yellow-bright);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+      margin-bottom: 16px;
+    }
+
+    .field {
+      margin-bottom: 13px;
+    }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--yellow);
+      margin-bottom: 6px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--yellow-bright);
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.18);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, var(--yellow-bright), var(--yellow-dark));
+      color: #141208;
+      border: none;
+      border-radius: 13px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.2px;
+      margin-top: 4px;
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.05);
+    }
+
+    .result-box {
+      display: none;
+      background: var(--card);
+      border: 1.5px solid var(--yellow);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 14px 34px rgba(250, 204, 21, 0.12);
+    }
+
+    .result-box.show {
+      display: block;
+    }
+
+    .tier-banner {
+      background: rgba(250, 204, 21, 0.16);
+      border: 1px solid var(--yellow);
+      color: var(--yellow-bright);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--yellow-bright);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .blocks-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--yellow);
+      margin-bottom: 8px;
+    }
+
+    .block-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 270px;
+      overflow-y: auto;
+      padding-right: 2px;
+      margin-bottom: 14px;
+    }
+
+    .block-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card-2);
+      border-left: 4px solid var(--yellow);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+    }
+
+    .block-item.break-item {
+      border-left-color: var(--break);
+      color: #bae6fd;
+    }
+
+    .block-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .btn-copy {
+      width: 100%;
+      background: transparent;
+      color: var(--yellow-bright);
+      border: 1px solid var(--yellow);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-copy:hover {
+      background: rgba(250, 204, 21, 0.12);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <span class="badge">Free Productivity Tool</span>
+    <h1>Focus & Pomodoro Time Block Calculator</h1>
+    <p class="subtitle">
+      Turn your available study or work hours into structured focus sprints, breaks, and exact start/end times.
+    </p>
+
+    <section class="panel">
+      <div class="field">
+        <label for="availableHours">Available Time Today (Hours)</label>
+        <input type="number" id="availableHours" step="0.5" min="0.5" max="16" value="4" placeholder="e.g. 4" />
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="focusLength">Focus Session (Min)</label>
+          <select id="focusLength">
+            <option value="25" selected>25 min (Classic)</option>
+            <option value="45">45 min (Deep)</option>
+            <option value="50">50 min (Study)</option>
+            <option value="60">60 min (Sprint)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="shortBreak">Short Break (Min)</label>
+          <select id="shortBreak">
+            <option value="5" selected>5 min</option>
+            <option value="10">10 min</option>
+            <option value="15">15 min</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="longBreak">Long Break (Min)</label>
+          <select id="longBreak">
+            <option value="15">15 min</option>
+            <option value="20" selected>20 min</option>
+            <option value="30">30 min</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="startTime">Start Time (Optional)</label>
+          <input type="time" id="startTime" value="09:00" />
+        </div>
+      </div>
+
+      <button class="btn-primary" id="calcBtn" type="button">Generate Time Blocks</button>
+    </section>
+
+    <section class="result-box" id="resultBox">
+      <div class="tier-banner" id="tierBanner">⚡ DEEP FOCUS PLAN READY</div>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <div class="stat-val" id="totalSessions">0</div>
+          <div class="stat-lbl">Focus Blocks</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="netFocusText">0m</div>
+          <div class="stat-lbl">Net Focus</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="finishTimeText">--:--</div>
+          <div class="stat-lbl">Finish Time</div>
+        </div>
+      </div>
+
+      <div class="blocks-title">Your Schedule Breakdown</div>
+      <div class="block-list" id="blockList"></div>
+
+      <button class="btn-copy" id="copyBtn" type="button">📋 Copy Schedule Summary</button>
+    </section>
+  </main>
+
+  <script>
+    const calcBtn = document.getElementById("calcBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const resultBox = document.getElementById("resultBox");
+    const blockList = document.getElementById("blockList");
+    const tierBanner = document.getElementById("tierBanner");
+
+    let latestSummary = "";
+
+    function formatTime(totalMinutes) {
+      const minsInDay = 24 * 60;
+      const wrapped = ((totalMinutes % minsInDay) + minsInDay) % minsInDay;
+      const hh = String(Math.floor(wrapped / 60)).padStart(2, "0");
+      const mm = String(wrapped % 60).padStart(2, "0");
+      return `${hh}:${mm}`;
+    }
+
+    function formatDuration(mins) {
+      if (mins < 60) return `${mins}m`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m === 0 ? `${h}h` : `${h}h ${m}m`;
+    }
+
+    function parseStartMinutes(timeStr) {
+      if (!timeStr || !timeStr.includes(":")) return 9 * 60;
+      const [h, m] = timeStr.split(":").map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return 9 * 60;
+      return h * 60 + m;
+    }
+
+    function getTierLabel(sessionCount, netFocusMins) {
+      if (netFocusMins >= 240 || sessionCount >= 8) {
+        return "🔥 HIGH-OUTPUT MARATHON — Serious deep work capacity";
+      }
+      if (netFocusMins >= 120 || sessionCount >= 4) {
+        return "⚡ SOLID FOCUS FLOW — Balanced & sustainable pace";
+      }
+      return "🟡 QUICK SPRINT MODE — Great for high-priority tasks";
+    }
+
+    function generatePlan() {
+      const hoursVal = parseFloat(document.getElementById("availableHours").value);
+      const focusMin = parseInt(document.getElementById("focusLength").value, 10);
+      const shortBreakMin = parseInt(document.getElementById("shortBreak").value, 10);
+      const longBreakMin = parseInt(document.getElementById("longBreak").value, 10);
+      const startStr = document.getElementById("startTime").value;
+
+      if (Number.isNaN(hoursVal) || hoursVal <= 0) {
+        alert("Please enter a valid number of available hours.");
+        return;
+      }
+
+      const budgetMinutes = Math.round(hoursVal * 60);
+      let cursor = parseStartMinutes(startStr);
+      const initialStart = cursor;
+
+      let remaining = budgetMinutes;
+      let sessionNum = 0;
+      let netFocus = 0;
+      let totalBreak = 0;
+      const items = [];
+
+      while (remaining >= focusMin) {
+        sessionNum += 1;
+        const blockStart = cursor;
+        const blockEnd = cursor + focusMin;
+        items.push({
+          type: "focus",
+          title: `Focus Block #${sessionNum}`,
+          meta: `${formatTime(blockStart)} – ${formatTime(blockEnd)}`,
+          dur: `${focusMin}m`
+        });
+
+        cursor = blockEnd;
+        remaining -= focusMin;
+        netFocus += focusMin;
+
+        const isLongCycle = sessionNum % 4 === 0;
+        const plannedBreak = isLongCycle ? longBreakMin : shortBreakMin;
+
+        if (remaining >= plannedBreak) {
+          const breakStart = cursor;
+          const breakEnd = cursor + plannedBreak;
+          items.push({
+            type: "break",
+            title: isLongCycle ? "Long Recharge Break" : "Short Reset Break",
+            meta: `${formatTime(breakStart)} – ${formatTime(breakEnd)}`,
+            dur: `${plannedBreak}m`
+          });
+          cursor = breakEnd;
+          remaining -= plannedBreak;
+          totalBreak += plannedBreak;
+        } else if (remaining > 0) {
+          // If leftover time is smaller than a full focus block, note remaining buffer
+          break;
+        }
+      }
+
+      if (sessionNum === 0) {
+        alert("Available time is shorter than one focus session. Lower the focus minutes or increase available hours.");
+        return;
+      }
+
+      document.getElementById("totalSessions").textContent = sessionNum;
+      document.getElementById("netFocusText").textContent = formatDuration(netFocus);
+      document.getElementById("finishTimeText").textContent = formatTime(cursor);
+      tierBanner.textContent = getTierLabel(sessionNum, netFocus);
+
+      blockList.innerHTML = items
+        .map((it) => {
+          const extraClass = it.type === "break" ? " break-item" : "";
+          const icon = it.type === "break" ? "☕" : "🟨";
+          return `
+            <div class="block-item${extraClass}">
+              <div>
+                <div><strong>${icon} ${it.title}</strong></div>
+                <div class="block-meta">${it.meta}</div>
+              </div>
+              <div><strong>${it.dur}</strong></div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const lines = [
+        `⚡ Focus Plan (${formatDuration(netFocus)} net focus across ${sessionNum} blocks)`,
+        `🕒 Window: ${formatTime(initialStart)} – ${formatTime(cursor)} | Breaks: ${formatDuration(totalBreak)}`,
+        ...items.map((it) => `${it.type === "break" ? "• Break" : "• Focus"} (${it.dur}): ${it.meta}`)
+      ];
+      latestSummary = lines.join("\n");
+
+      copyBtn.textContent = "📋 Copy Schedule Summary";
+      resultBox.classList.add("show");
+      resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    calcBtn.addEventListener("click", generatePlan);
+
+    copyBtn.addEventListener("click", async () => {
+      if (!latestSummary) return;
+      try {
+        await navigator.clipboard.writeText(latestSummary);
+        copyBtn.textContent = "✅ Copied to Clipboard!";
+      } catch {
+        copyBtn.textContent = "⚠️ Copy not supported here";
+      }
+    });
+  </script>
+</body>
+              </html>
